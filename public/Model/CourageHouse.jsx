@@ -4,12 +4,12 @@ Command: npx gltfjsx@6.5.3 courageHouse.glb
 */
 import { useLoader } from "@react-three/fiber";
 import { TextureLoader } from "three";
-import { React, useEffect, useState } from "react";
-import { useGLTF, useTexture } from "@react-three/drei";
+import { React } from "react";
+import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
 export default function Model(props) {
-  const { nodes, materials } = useGLTF("./Model/courageHouse.glb");
+  const { nodes } = useGLTF("./Model/courageHouse.glb");
   //groundtexture
   const groundtexture = useLoader(TextureLoader, "./Textures/ground.jpg");
   const sofatexture = useLoader(TextureLoader, "./Textures/sofa.jpg");

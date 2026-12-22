@@ -4,197 +4,19 @@ Command: npx gltfjsx@6.5.3 model.glb
 */
 import { useLoader } from "@react-three/fiber";
 import { TextureLoader } from "three";
-import { React, useEffect, useState, useRef, useMemo } from "react";
-import { useGLTF, useTexture, Html } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 export default function Model(props) {
-  const { nodes, materials } = useGLTF("./Model/model.glb");
-  const [projects, setProjects] = useState([]);
-  useEffect(() => {
-    fetch("/Model/projects.json")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then(setProjects)
-      .catch((err) => console.warn("Failed to load projects:", err));
-  }, []);
-  const handleClick = (url) => {
-    // if (props.opacity > 0.9) {
-    // }
-    console.log(`clicked ${url}`);
-    window.open(url, "_blank");
-  };
-
-  const { video, TVScreen } = useMemo(() => {
-    const vid = document.createElement("video");
-    vid.src = "./tv.mp4";
-    vid.muted = true;
-    vid.volume = 0;
-    vid.loop = true;
-    vid.playsInline = true;
-    vid.autoplay = true;
-    vid.preload = "auto";
-    vid.play().catch((err) => {
-      console.warn("Autoplay failed:", err);
-    });
-
-    const tex = new THREE.VideoTexture(vid);
-    tex.center.set(0.65, 0.32);
-    tex.rotation = Math.PI / 2;
-    tex.repeat.set(2, 1);
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-
-    return { video: vid, TVScreen: tex };
-  }, []);
-
-  function MessageBox() {
-    const [formData, setFormData] = useState({
-      name: "",
-      email: "",
-      message: "",
-    });
-    const styles = {
-      wrapper: {
-        display: "flex",
-        background: "#ffffffcc",
-        padding: "20px",
-        borderRadius: "8px",
-        boxShadow: "0 0 10px rgba(0,0,0,0.2)",
-        gap: "20px",
-        alignItems: "center",
-      },
-      image: {
-        objectFit: "fill",
-        imageRendering: "auto",
-        width: "110px",
-        height: "230px",
-        borderRadius: "8px",
-      },
-      form: {
-        display: "flex",
-        flexDirection: "column",
-        gap: "10px",
-        height: "250px",
-        width: "130px",
-      },
-      input: {
-        padding: "8px",
-        borderRadius: "4px",
-        border: "1px solid #ccc",
-      },
-      textarea: {
-        padding: "8px",
-        borderRadius: "4px",
-        border: "1px solid #ccc",
-      },
-      button: {
-        padding: "10px",
-        backgroundColor: "#007bff",
-        color: "#fff",
-        border: "none",
-        borderRadius: "4px",
-      },
-    };
-
-    const handleSubmit = (e) => {
-      e.preventDefault();
-      alert("Message sent!");
-    };
-
-    return (
-      <Html
-        transform
-        position={[0, 0, 0]}
-        rotation={[1.598, 3, 3.129]}
-        distanceFactor={2.3}
-      >
-        <div style={styles.wrapper}>
-          <img
-            src="./Textures/courage2.jpg"
-            alt="Contact"
-            style={styles.image}
-          />
-          <form onSubmit={handleSubmit} style={styles.form}>
-            <input
-              type="text"
-              placeholder="Your Name"
-              required
-              style={styles.input}
-            />
-            <input
-              type="email"
-              placeholder="Your Email"
-              required
-              style={styles.input}
-            />
-            <textarea
-              placeholder="Your Message"
-              rows="4"
-              required
-              style={styles.textarea}
-            />
-            <button type="submit" style={styles.button}>
-              Send
-            </button>
-          </form>
-        </div>
-      </Html>
-    );
-  }
-
-  const styles = {
-    container: {
-      background: "#ffffffcc",
-      padding: "20px",
-      borderRadius: "8px",
-      width: "20px",
-      height: "100px",
-      boxShadow: "0 0 10px rgba(0,0,0,0.2)",
-    },
-    form: {
-      display: "flex",
-      flexDirection: "column",
-      gap: "10px",
-    },
-    input: {
-      padding: "8px",
-      border: "1px solid #ccc",
-      borderRadius: "4px",
-      fontSize: "14px",
-    },
-    textarea: {
-      padding: "8px",
-      border: "1px solid #ccc",
-      borderRadius: "4px",
-      fontSize: "14px",
-      resize: "none",
-    },
-    button: {
-      padding: "10px",
-      background: "#007bff",
-      color: "#fff",
-      border: "none",
-      borderRadius: "4px",
-      fontWeight: "bold",
-      cursor: "pointer",
-    },
-  };
-
-  MessageBox;
-
-  //
-
-  //
+  const { nodes } = useGLTF("/Model/model.glb");
+  const handleClick = (url) => window.open(url, "_blank", "noopener,noreferrer");
 
   //groundtexture
-  const groundtexture = useLoader(TextureLoader, "./Textures/ground.jpg");
-  const sofatexture = useLoader(TextureLoader, "./Textures/sofa.jpg");
-  const chimneytexture = useLoader(TextureLoader, "./Textures/chimney.jpg");
-  const couragetexture = useLoader(TextureLoader, "./Textures/courage.jpeg");
+  const groundtexture = useLoader(TextureLoader, "/Textures/ground.jpg");
+  const sofatexture = useLoader(TextureLoader, "/Textures/sofa.jpg");
+  const chimneytexture = useLoader(TextureLoader, "/Textures/chimney.jpg");
+  const couragetexture = useLoader(TextureLoader, "/Textures/courage.jpeg");
 
-  const languagetexture = useLoader(TextureLoader, "./Textures/language.jpg");
+  const languagetexture = useLoader(TextureLoader, "/Textures/language.jpg");
   languagetexture.center.set(0.5, 0.5);
 
   languagetexture.repeat.x = 1.2;
@@ -209,50 +31,50 @@ export default function Model(props) {
   groundtexture.rotation = Math.PI / 4;
   groundtexture.center.set(0.5, 0.5);
   //groundtexture
-  const cupboardtexture = useLoader(TextureLoader, "./Textures/cupboard.jpg");
+  const cupboardtexture = useLoader(TextureLoader, "/Textures/cupboard.jpg");
   //skills
 
   const blenderTexture = useLoader(
     TextureLoader,
-    "./Textures/skills/blender.png"
+    "/Textures/skills/blender.png"
   );
   blenderTexture.center.set(0.5, 0.5); // Set pivot to center
   blenderTexture.repeat.y = -1; // Rotate 45 degrees
 
-  const figmaTexture = useLoader(TextureLoader, "./Textures/skills/figma.png");
+  const figmaTexture = useLoader(TextureLoader, "/Textures/skills/figma.png");
   figmaTexture.center.set(0.5, 0.5); // Set pivot to center
   figmaTexture.repeat.y = -1; // Rotate 45 degrees
 
   const flutterTexture = useLoader(
     TextureLoader,
-    "./Textures/skills/flutter.png"
+    "/Textures/skills/flutter.png"
   );
   const githubTexture = useLoader(
     TextureLoader,
-    "https://img.icons8.com/glyph-neue/240/github.png"
+    "/Logo/github.png"
   );
 
   const linkedinTexture = useLoader(
     TextureLoader,
-    "https://img.icons8.com/color/240/linkedin.png"
+    "/Logo/linkedin.png"
   );
 
   const mailTexture = useLoader(
     TextureLoader,
-    " https://img.icons8.com/?size=100&id=OumT4lIcOllS&format=png&color=000000"
+    "/Logo/mail.png"
   );
   const whatsappTexture = useLoader(
     TextureLoader,
-    "https://img.icons8.com/?size=100&id=16713&format=png&color=000000"
+    "/Logo/whatsapp.png"
   );
 
   const instagramTexture = useLoader(
     TextureLoader,
-    "https://img.icons8.com/fluency/240/instagram-new.png"
+    "/Logo/instagram.png"
   );
   const resumeTexture = useLoader(
     TextureLoader,
-    "https://img.icons8.com/bubbles/200/resume.png"
+    "/Logo/resume.png"
   );
   resumeTexture.center.set(0.5, 0.5); // Set pivot to center
   resumeTexture.rotation = Math.PI / 2; // Rotate 45 degrees
@@ -272,7 +94,7 @@ export default function Model(props) {
   linkedinTexture.repeat.y = -1; // Rotate 45 degrees
   linkedinTexture.rotation = 11;
   const instagramLink = "https://www.instagram.com/deepan_wolfie/";
-  const githubLink = "https://www.github.com/deepan1413";
+  const githubLink = "https://github.com/deepan1413";
   const resumeLink = "/Resume/Deepan_Resume.pdf";
   const linkedinLink = "https://www.linkedin.com/in/deepan-l-3aabb425b";
   const cubeSize = [0.02, 0.086, 0.02];
@@ -282,57 +104,57 @@ export default function Model(props) {
     "mailto:deepan14132002@gmail.com?subject=Hello&body=Hi%20Deepan%2C%20I%20wanted%20to%20reach%20out%20to%20you.";
   flutterTexture.center.set(0.5, 0.5); // Set pivot to center
   flutterTexture.repeat.y = -1; // Rotate 45 degrees
-  const contactTexture = useLoader(TextureLoader, "./Textures/contact.jpg");
+  const contactTexture = useLoader(TextureLoader, "/Textures/contact.jpg");
   contactTexture.center.set(0.5, 0.5); // Set pivot to center
   contactTexture.repeat.y = -1;
   contactTexture.rotation = 4.7;
-  const javaTexture = useLoader(TextureLoader, "./Textures/skills/java.png");
+  const javaTexture = useLoader(TextureLoader, "/Textures/skills/java.png");
   javaTexture.center.set(0.5, 0.5); // Set pivot to center
   javaTexture.repeat.y = -1; // Rotate 45 degrees
 
   const javascriptTexture = useLoader(
     TextureLoader,
-    "./Textures/skills/javascript.png"
+    "/Textures/skills/javascript.png"
   );
   javascriptTexture.center.set(0.5, 0.5); // Set pivot to center
   javascriptTexture.repeat.y = -1; // Rotate 45 degrees
 
-  const linuxTexture = useLoader(TextureLoader, "./Textures/skills/linux.png");
+  const linuxTexture = useLoader(TextureLoader, "/Textures/skills/linux.png");
   linuxTexture.center.set(0.5, 0.5); // Set pivot to center
   linuxTexture.repeat.y = -1; // Rotate 45 degrees
 
-  const mysqlTexture = useLoader(TextureLoader, "./Textures/skills/mysql.png");
+  const mysqlTexture = useLoader(TextureLoader, "/Textures/skills/mysql.png");
   mysqlTexture.center.set(0.5, 0.5); // Set pivot to center
   mysqlTexture.repeat.y = -1; // Rotate 45 degrees
 
   const networkTexture = useLoader(
     TextureLoader,
-    "./Textures/skills/network.png"
+    "/Textures/skills/network.png"
   );
   networkTexture.center.set(0.5, 0.5); // Set pivot to center
   networkTexture.repeat.y = -1; // Rotate 45 degrees
 
   const nodejsTexture = useLoader(
     TextureLoader,
-    "./Textures/skills/nodejs.png"
+    "/Textures/skills/nodejs.png"
   );
   nodejsTexture.center.set(0.5, 0.5); // Set pivot to center
   nodejsTexture.repeat.y = -1; // Rotate 45 degrees
 
   const pythonTexture = useLoader(
     TextureLoader,
-    "./Textures/skills/python.jpg"
+    "/Textures/skills/python.jpg"
   );
   pythonTexture.center.set(0.5, 0.5); // Set pivot to center
   pythonTexture.repeat.y = -1; // Rotate 45 degrees
 
-  const reactTexture = useLoader(TextureLoader, "./Textures/skills/react.png");
+  const reactTexture = useLoader(TextureLoader, "/Textures/skills/react.png");
   reactTexture.center.set(0.5, 0.5); // Set pivot to center
   reactTexture.repeat.y = -1; // Rotate 45 degrees
 
   const ThreejsTexture = useLoader(
     TextureLoader,
-    "./Textures/skills/Threejs.png"
+    "/Textures/skills/Threejs.png"
   );
   ThreejsTexture.center.set(0.5, 0.5); // Set pivot to center
   ThreejsTexture.repeat.y = -1; // Rotate 45 degrees
@@ -342,25 +164,25 @@ export default function Model(props) {
   cupboardtexture.rotation = Math.PI / 2;
   cupboardtexture.center.set(0.5, 0.5);
   //rooftexture
-  const rooftexture = useLoader(TextureLoader, "./Textures/roof.jpg");
+  const rooftexture = useLoader(TextureLoader, "/Textures/roof.jpg");
   rooftexture.wrapS = rooftexture.wrapT = THREE.RepeatWrapping;
   rooftexture.repeat.set(4, 4);
   rooftexture.rotation = Math.PI / 2;
   rooftexture.center.set(1, 1);
   //groundtexture
   //rooftexture
-  const walltexture = useLoader(TextureLoader, "./Textures/wall.jpg");
+  const walltexture = useLoader(TextureLoader, "/Textures/wall.jpg");
   walltexture.wrapS = walltexture.wrapT = THREE.RepeatWrapping;
   walltexture.repeat.set(4, 4);
   walltexture.rotation = Math.PI / 1;
   walltexture.center.set(1, 1);
   //groundtexture
   //flootmattexture
-  const flootmattexture = useLoader(TextureLoader, "./Textures/flootmat.jpg");
+  const flootmattexture = useLoader(TextureLoader, "/Textures/flootmat.jpg");
   flootmattexture.wrapS = flootmattexture.wrapT = THREE.RepeatWrapping;
   flootmattexture.repeat.set(5, 5);
   // wallpaper
-  const wallpapertexture = useLoader(TextureLoader, "./Textures/wallpaper.jpg");
+  const wallpapertexture = useLoader(TextureLoader, "/Textures/wallpaper.jpg");
   wallpapertexture.wrapS = wallpapertexture.wrapT = THREE.RepeatWrapping;
   wallpapertexture.repeat.set(1, 1);
   wallpapertexture.center.set(1, 1);
@@ -1002,8 +824,7 @@ export default function Model(props) {
         rotation={[1.598, 0, -3.129]}
         scale={[0.446, 0.091, 0.309]}
       >
-        {/* <MessageBox />
-        TODO */}
+        <meshBasicMaterial map={walltexture} />
       </mesh>
       <mesh
         geometry={nodes.PC.geometry}
@@ -1131,15 +952,7 @@ export default function Model(props) {
           clearcoat={0.1}
         />
       </mesh>
-      {/* <mesh
-        geometry={nodes.TVScreen.geometry}
-        material={nodes.TVScreen.material}
-        position={[-0.392, 0.75, -2.192]}
-        rotation={[0, 0.002, -Math.PI / 2]}
-        scale={0.534}
-      >
-        <meshPhysicalMaterial map={TVScreen} />
-      </mesh> */}
+
       //frontDoor
       {/* <mesh
         geometry={nodes.frontDoor.geometry}
@@ -1226,4 +1039,4 @@ export default function Model(props) {
   );
 }
 
-useGLTF.preload("./Model/model.glb");
+useGLTF.preload("/Model/model.glb");
