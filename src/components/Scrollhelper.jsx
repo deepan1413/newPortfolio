@@ -2,54 +2,24 @@ import { useEffect, useState } from "react";
 import { Html } from "@react-three/drei";
 
 export default function ScrollHelper() {
-
-  const [showScrollIcon, setShowScrollIcon] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  let timeoutRef = null;
-
-  const isMobile = () => {
-    return ( ( window.innerWidth <= 1000 ) && ( window.innerHeight <= 800 ) );
-  }
-
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
-    timeoutRef = setTimeout(() => {
-      if (!scrolled) {
-        setShowScrollIcon(true);
-      }
-    }, 4000);
-
-    const handleScrollOrTouch = () => {
-      setScrolled(true);
-      setShowScrollIcon(false);
-      if (timeoutRef) {
-        clearTimeout(timeoutRef);
-      }
-    };
-
-    window.addEventListener("wheel", handleScrollOrTouch);
-    window.addEventListener("touchmove", handleScrollOrTouch);
-
+    const timer = setTimeout(() => setVisible(true), 4000);
+    const dismiss = () => { clearTimeout(timer); setVisible(false); };
+    window.addEventListener("wheel", dismiss, { passive: true });
+    window.addEventListener("touchmove", dismiss, { passive: true });
+    window.addEventListener("keydown", dismiss);
     return () => {
-      window.removeEventListener("wheel", handleScrollOrTouch);
-      window.removeEventListener("touchmove", handleScrollOrTouch);
-      if (timeoutRef) {
-        clearTimeout(timeoutRef);
-      }
+      clearTimeout(timer);
+      window.removeEventListener("wheel", dismiss);
+      window.removeEventListener("touchmove", dismiss);
+      window.removeEventListener("keydown", dismiss);
     };
-  }, [scrolled]);
-
+  }, []);
+  if (!visible) return null;
   return (
-    <Html center>
-      {showScrollIcon && (
-        <img
-          style={{
-            width: "30vh",
-            cursor: "pointer",
-          }}
-          src={ isMobile() ? "./Textures/mobileScroll.png" : "./Textures/pcScroll.png" }
-          alt="Scroll Icon"
-        />
-      )}
+    <Html center style={{ pointerEvents: "none" }}>
+      <img style={{ width: "30vh" }} src={window.matchMedia("(pointer: coarse)").matches ? "/Textures/mobileScroll.png" : "/Textures/pcScroll.png"} alt="Scroll to explore" />
     </Html>
   );
 }
