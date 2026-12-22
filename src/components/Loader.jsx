@@ -43,15 +43,15 @@ export default function Loader() {
       hasReached100.current = true;
       setDisplayProgress(100);
       // Wait 1.5s for external textures, video, environment to finish
+      let fadeTimer;
       const delayTimer = setTimeout(() => {
         setFadeOut(true);
         // After fade animation completes, hide entirely
-        const fadeTimer = setTimeout(() => {
+        fadeTimer = setTimeout(() => {
           setHidden(true);
         }, 800);
-        return () => clearTimeout(fadeTimer);
       }, 1500);
-      return () => clearTimeout(delayTimer);
+      return () => { clearTimeout(delayTimer); clearTimeout(fadeTimer); };
     }
   }, [displayProgress]);
 

@@ -165,3 +165,16 @@ This project is open source and available under the [MIT License](LICENSE).
 <p align="center">
   Made with ❤️ and 🐕 Courage by <strong>Deepan L</strong>
 </p>
+## Contact form (Vercel Preview)
+
+The form supports the same Web3Forms inbox integration as the regular portfolio. Configure `VITE_WEB3FORMS_ACCESS_KEY` in Vercel's **Preview** environment for the review branch, or in an untracked `.env.local` for local development. Web3Forms access keys are public form identifiers designed for browser-side use; keep configuration out of Git nonetheless. The form posts to Web3Forms directly and only reports success when the provider confirms acceptance. The subject and message body identify the Three.js portfolio.
+
+For deployments without a Web3Forms identifier, the optional previous server-only `POST /api/contact` Resend integration is preserved. Configure the following **server-only** environment variables (never use a `VITE_` prefix for these secrets):
+
+- `RESEND_API_KEY`: Resend API key.
+- `CONTACT_FROM_EMAIL`: sender address allowed by Resend (verified domain).
+- `CONTACT_TO_EMAIL`: inbox for portfolio messages.
+
+Without either configured provider, users get an honest unavailable error and can use the direct email link. Provider acceptance does not guarantee inbox delivery. The form validates input and uses a honeypot. Consider Web3Forms' spam protection and domain restrictions for an eventual production release. No credentials belong in the repository.
+
+Run `npm ci`, `npm run lint`, and `npm run build`. Vite's local preview serves the static build; Web3Forms works directly from the browser when configured. Use Vercel Preview or `vercel dev` to exercise the optional serverless fallback.

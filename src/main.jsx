@@ -9,9 +9,7 @@ import { SpeedInsights } from '@vercel/speed-insights/react';
 import App from "./App.jsx";
 import Loader from "./components/Loader.jsx";
 
-const isMobile = () => {
-  return window.innerWidth <= 1000 && window.innerHeight <= 800;
-};
+const isMobile = () => window.innerWidth <= 1000;
 
 const fovForMobile = 100;
 const fovForPc = 45;
@@ -19,6 +17,7 @@ const fovForPc = 45;
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <Canvas
+      dpr={[1, isMobile() ? 1.5 : 2]}
       style={{ background: "black" }}
       camera={{
         fov: isMobile() ? fovForMobile : fovForPc,
@@ -32,9 +31,11 @@ createRoot(document.getElementById("root")).render(
         {/* <Loader/> */}
         <App />
       </Suspense>
+    </Canvas>
+    {!["localhost", "127.0.0.1"].includes(window.location.hostname) && <>
       <Analytics />
       <SpeedInsights />
-    </Canvas>
+    </>}
   </StrictMode>
 );
 /*
