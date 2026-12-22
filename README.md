@@ -165,3 +165,14 @@ This project is open source and available under the [MIT License](LICENSE).
 <p align="center">
   Made with ❤️ and 🐕 Courage by <strong>Deepan L</strong>
 </p>
+## Contact form (Vercel Preview)
+
+The previous placeholder did not send email. The contact form now uses the server-only `POST /api/contact` function. Configure the following Vercel **Preview** environment variables; do not use a `VITE_` prefix:
+
+- `RESEND_API_KEY`: Resend API key.
+- `CONTACT_FROM_EMAIL`: sender address allowed by Resend (verified domain).
+- `CONTACT_TO_EMAIL`: inbox for portfolio messages.
+
+Without these variables the endpoint returns a clear unavailable error. An email link remains available. Successful responses mean the provider accepted the message, not guaranteed inbox delivery. The form validates input and has a honeypot; add provider/edge rate limits before public production exposure. No credentials belong in the repository.
+
+Run `npm ci`, `npm run lint`, and `npm run build`. Vite's local preview serves the static build; use Vercel Preview or `vercel dev` to exercise the actual serverless endpoint.
