@@ -1,7 +1,6 @@
-import { useRef, useState } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
-import { Vector3 } from "three";
-import { Html } from "@react-three/drei";
+import { useMemo, useRef, useState } from "react";
+import { Html, useScroll } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import projectData from "../projects.json";
 
 const projects = [...new Map(projectData.map(project => [project.url, project])).values()];
@@ -52,45 +51,60 @@ function ContactForm() {
   );
 }
 
-export default function ScenePanels({ stage, jumpTo }) {
-  const anchor = useRef(null);
-  const direction = useRef(new Vector3());
-  const portal = useRef(document.getElementById("root"));
-  const { size } = useThree();
-  useFrame(({ camera }) => {
-    if (anchor.current) {
-      camera.getWorldDirection(direction.current);
-      anchor.current.position.copy(camera.position).add(direction.current);
-      anchor.current.updateMatrixWorld();
-    }
-  });
+// The GLTF's inner picture mesh is an X/Z plane facing local +Y.
+// Match the HTML's world size and orientation to its measured geometry,
+// compensating for non-uniform mesh scale rather than using screen coordinates.
+function FrameSurface({ node, active, label, texture, children }) {
+  const scroll = useScroll();
+  const compact = useThree(state => state.size.width <= 600);
+  const portal = useRef(scroll.fixed);
+  const surface = useMemo(() => {
+    node.geometry.computeBoundingBox();
+    const { min, max } = node.geometry.boundingBox;
+    const width = (max.x - min.x) * node.scale.x;
+    const height = (max.z - min.z) * node.scale.z;
+    const cssWidth = 560;
+    return {
+      position: [(min.x + max.x) / 2, max.y + 0.0008 / node.scale.y, (min.z + max.z) / 2],
+      scale: [1 / node.scale.x, 1 / node.scale.z, 1 / node.scale.y],
+      // Drei transform maps 400 CSS px to one world unit at distanceFactor=1.
+      distanceFactor: 400 * width * 0.99 / cssWidth,
+      style: { width: cssWidth, height: cssWidth * height / width },
+    };
+  }, [node]);
+
   return (
-    <group ref={anchor}>
-    <Html fullscreen portal={portal} calculatePosition={() => [size.width / 2, size.height / 2]} zIndexRange={[100, 0]} style={{ pointerEvents: "none" }}>
-      <nav className="scene-nav" aria-label="Portfolio sections">
-        <button onClick={() => jumpTo("projects")}>Projects</button>
-        <button onClick={() => jumpTo("contact")}>Contact</button>
-      </nav>
-      {stage === "projects" && (
-        <section className="scene-panel scene-panel--projects" aria-label="Projects" onWheel={e => e.stopPropagation()}>
-          <h2>These are my projects</h2>
-          <ul className="scene-projects">
-            {projects.map(project => (
-              <li key={project.url}>
-                <a href={project.url} target="_blank" rel="noopener noreferrer">{project.name.replaceAll("-", " ")}</a>
-                <p>{project.description}</p>
-              </li>
-            ))}
-          </ul>
+    <mesh geometry={node.geometry} material={node.material} position={node.position}
+      quaternion={node.quaternion} scale={node.scale}>
+      {texture && <meshBasicMaterial map={texture} />}
+      <Html transform portal={portal} position={surface.position}
+        rotation={[-Math.PI / 2, 0, 0]} scale={surface.scale}
+        distanceFactor={surface.distanceFactor} occlude={active}
+        zIndexRange={[10, 0]} pointerEvents={active ? "auto" : "none"}>
+        <section hidden={!active} className="scene-panel" data-compact={compact} aria-label={label} style={surface.style}>
+          {children}
         </section>
-      )}
-      {
-        <section hidden={stage !== "contact"} className="scene-panel scene-panel--contact" aria-label="Send message" onWheel={e => e.stopPropagation()}>
-          <h2>Send message</h2>
-          <ContactForm />
-        </section>
-      }
-    </Html>
-    </group>
+      </Html>
+    </mesh>
+  );
+}
+
+export default function ScenePanels({ stage, nodes, walltexture }) {
+  return (
+    <>
+      <FrameSurface node={nodes.PhotoFrameScene2} active={stage === "projects"} label="Projects">
+        <ul className="scene-projects">
+          {projects.map(project => (
+            <li key={project.url}>
+              <a href={project.url} target="_blank" rel="noopener noreferrer">{project.name.replaceAll("-", " ")}</a>
+              <p>{project.description}</p>
+            </li>
+          ))}
+        </ul>
+      </FrameSurface>
+      <FrameSurface node={nodes.PhotoFrameScene3} active={stage === "contact"} label="Send message" texture={walltexture}>
+        <ContactForm />
+      </FrameSurface>
+    </>
   );
 }
