@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useThree, useFrame, useLoader } from "@react-three/fiber";
-import { TextureLoader, VideoTexture, ClampToEdgeWrapping } from "three";
+import { TextureLoader, VideoTexture, ClampToEdgeWrapping, Vector3, MathUtils } from "three";
 import { useScroll, Text } from "@react-three/drei";
 import gsap from "gsap";
 import ScenePanels from "./components/ScenePanels";
@@ -37,6 +37,7 @@ export default function MyCameraScroll({ nodes }) {
   const walltexture = useLoader(TextureLoader, "/Textures/wall.jpg");
 
   const { camera, size } = useThree();
+  const frameCorner = useRef(new Vector3());
   useEffect(() => {
     camera.fov = size.width <= 1000 ? 100 : 45;
     camera.updateProjectionMatrix();
@@ -70,8 +71,8 @@ export default function MyCameraScroll({ nodes }) {
       lastOffset.current = scroll.offset;
       timeline.progress(scroll.offset);
       const time = timeline.time();
-      const nextStage = time >= marks.current.contact ? "contact"
-        : time >= marks.current.projects && time < marks.current.projectsEnd ? "projects" : "";
+      const nextStage = time >= marks.current.contact - 0.8 ? "contact"
+        : time >= marks.current.projects - 0.8 && time < marks.current.projectsEnd ? "projects" : "";
       if (nextStage !== stageRef.current) {
         stageRef.current = nextStage;
         setStage(nextStage);
@@ -80,6 +81,31 @@ export default function MyCameraScroll({ nodes }) {
       const showVideo = time >= marks.current.tvStart && time <= marks.current.tvEnd;
       if (video && showVideo && video.paused) video.play().catch(() => {});
       if (video && !showVideo && !video.paused) video.pause();
+    }
+    // Preserve the animated tour; on narrow screens smoothly fit the actual
+    // frame at the two reading stops so its contents remain legible.
+    let fov = size.width <= 1000 ? 100 : 45;
+    const time = timeline.time();
+    const frame = time >= marks.current.contact ? nodes.PhotoFrameScene3
+      : time >= marks.current.projects && time <= marks.current.projectsEnd - 1.8 ? nodes.PhotoFrameScene2 : null;
+    if (frame && size.width <= 1000) {
+      camera.updateMatrixWorld();
+      const corner = frameCorner.current;
+      const { min, max } = frame.geometry.boundingBox;
+      let extent = 0;
+      for (const x of [min.x, max.x]) {
+        for (const z of [min.z, max.z]) {
+          corner.set(x, max.y, z).applyMatrix4(frame.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+          if (corner.z < -camera.near) {
+            extent = Math.max(extent, Math.abs(corner.x / corner.z) / (camera.aspect * 0.82), Math.abs(corner.y / corner.z) / 0.72);
+          }
+        }
+      }
+      if (extent > 0) fov = MathUtils.clamp(MathUtils.radToDeg(2 * Math.atan(extent)), 40, 100);
+    }
+    if (Math.abs(camera.fov - fov) > 0.02) {
+      camera.fov = MathUtils.damp(camera.fov, fov, 9, delta);
+      camera.updateProjectionMatrix();
     }
     if (windmillLeaf.current) windmillLeaf.current.rotation.z -= delta * 1.2;
   });
@@ -339,13 +365,6 @@ export default function MyCameraScroll({ nodes }) {
     return () => { context.revert(); tlRef.current = null; };
   }, [camera]);
 
-  const jumpTo = (target) => {
-    const timeline = tlRef.current;
-    if (!timeline) return;
-    const offset = Math.min(1, (marks.current[target] + 1) / timeline.duration());
-    scroll.el.scrollTop = offset * (scroll.el.scrollHeight - scroll.el.clientHeight);
-  };
-
   return (
     <>
       <group
@@ -392,15 +411,7 @@ export default function MyCameraScroll({ nodes }) {
       >
         <meshPhysicalMaterial map={TVScreen} />
       </mesh>
-      <mesh
-        geometry={nodes.PhotoFrameScene2.geometry}
-        material={nodes.PhotoFrameScene2.material}
-        position={[-1.458, 3.923, -4.482]}
-        rotation={[1.598, 0, -3.129]}
-        scale={[0.446, 0.091, 0.309]}
-        onClick={() => jumpTo("projects")}
-      />
-      <ScenePanels stage={stage} jumpTo={jumpTo} />
+      <ScenePanels stage={stage} nodes={nodes} walltexture={walltexture} />
       <mesh
         ref={bedroomDoorRef}
         geometry={nodes.bedroomDoor.geometry}
@@ -427,7 +438,7 @@ export default function MyCameraScroll({ nodes }) {
         {"Hi, welcome\nThis is my courage themed portfolio"}
       </Text>
       <Text
-        position={[-2.3, 4.6, -1]}
+        position={[-2.12, 4.85, -0.17]}
         //l-r  , t-down , f-b
         ref={messageTextRef}
         font="/fonts/Bangers.ttf"

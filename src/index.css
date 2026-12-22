@@ -1,37 +1,64 @@
-#root
-{
-    position: absolute;
-
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: white;
+#root {
+  position: absolute;
+  inset: 0;
+  background: white;
 }
 
-.scene-nav, .scene-panel { pointer-events: auto; font-family: Arial, sans-serif; color: #2d1d04; }
-.scene-nav { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
-.scene-nav button, .scene-contact button { background: #2a9f7c; border: 1px solid #165e48; color: #102d24; border-radius: 6px; padding: 9px 14px; cursor: pointer; font-weight: 700; }
-.scene-panel { position: absolute; left: 52%; top: 57%; transform: translate(-50%, -50%); width: min(45vw, 640px); max-height: 48%; overflow-y: auto; overscroll-behavior: contain; background: #fffaf0f2; border: 2px solid #8b3e2f; border-radius: 9px; padding: 14px; box-shadow: 0 5px 24px #0004; }
-.scene-panel h2 { font-size: 22px; margin: 0 0 10px; }
-.scene-projects { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.scene-panel--contact { left: 47%; top: 55%; width: min(39vw, 550px); }
-.scene-projects li { border-bottom: 1px solid #d7bea1; padding-bottom: 8px; }
-.scene-panel p { font-size: 13px; line-height: 1.4; margin: 3px 0; overflow-wrap: anywhere; }
-.scene-panel a { color: #164c41; font-weight: 700; overflow-wrap: anywhere; }
-.scene-contact { display: grid; gap: 8px; }
-.scene-contact label { display: grid; gap: 3px; font-size: 13px; font-weight: 700; }
-.scene-contact input, .scene-contact textarea { font: inherit; font-size: 16px; color: #2d1d04; background: white; padding: 8px; border: 1px solid #9b8269; border-radius: 4px; min-width: 0; width: 100%; }
-.scene-contact textarea { resize: vertical; }
+/* These dimensions are supplied by the GLTF frame, not by the viewport. */
+.scene-panel {
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fffaf0;
+  color: #2d1d04;
+  font-family: Arial, sans-serif;
+  padding: 15px 18px;
+  backface-visibility: hidden;
+  touch-action: pan-y;
+}
+.scene-panel[hidden] { display: none; }
+.scene-projects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.scene-projects li { min-width: 0; border-bottom: 1px solid #d7bea1; padding-bottom: 8px; }
+.scene-panel p { font-size: 17px; line-height: 1.35; margin: 5px 0 0; overflow-wrap: anywhere; }
+.scene-panel a { color: #164c41; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.scene-contact { height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto minmax(36px, auto) auto; gap: 10px 12px; }
+.scene-contact label { display: grid; gap: 4px; font-size: 18px; font-weight: 700; min-width: 0; }
+.scene-contact label:has(textarea), .scene-contact button, .scene-contact > p, .scene-contact > a { grid-column: 1 / -1; }
+.scene-contact input, .scene-contact textarea { box-sizing: border-box; font: inherit; font-size: 18px; color: #2d1d04; background: white; padding: 8px; border: 1px solid #9b8269; border-radius: 4px; min-width: 0; width: 100%; }
+.scene-contact textarea { resize: none; min-height: 0; height: 100%; }
+.scene-contact label:has(textarea) { grid-template-rows: auto minmax(0, 1fr); }
+.scene-contact button { background: #2a9f7c; border: 1px solid #165e48; color: #102d24; border-radius: 5px; padding: 8px 12px; cursor: pointer; font: 700 20px Arial, sans-serif; }
 .scene-contact button:disabled { opacity: .6; cursor: wait; }
 .scene-contact .error { color: #a32424; }
 .scene-contact .success { color: #166534; }
+.scene-contact > a { font-size: 17px; align-self: end; }
 .scene-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.scene-nav button:focus-visible, .scene-panel :focus-visible { outline: 3px solid #165e48; outline-offset: 2px; }
-@media (max-width: 1000px) {
-  .scene-panel { left: 50%; top: 58%; width: min(82%, 420px); max-height: 52%; }
-  .scene-projects { grid-template-columns: 1fr; gap: 8px; }
+.scene-panel :focus-visible { outline: 3px solid #165e48; outline-offset: 2px; }
+
+/* The frame stays in 3D on phones; its project list scrolls within the
+   frame so text does not need to shrink to fit four dense descriptions. */
+.scene-panel[data-compact="true"] .scene-projects {
+  display: block;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-@media (max-width: 600px) {
-  .scene-panel { top: auto; bottom: 8px; left: 50%; transform: translateX(-50%); width: calc(100% - 16px); max-height: 54%; padding: 10px; }
+.scene-panel[data-compact="true"] .scene-projects li {
+  padding: 8px 4px 15px;
+  margin-bottom: 8px;
 }
+.scene-panel[data-compact="true"] .scene-projects a { font-size: 28px; }
+.scene-panel[data-compact="true"] .scene-projects p { font-size: 24px; }
+.scene-panel[data-compact="true"] .scene-contact label { font-size: 24px; }
+.scene-panel[data-compact="true"] .scene-contact input,
+.scene-panel[data-compact="true"] .scene-contact textarea { font-size: 24px; }
+.scene-panel[data-compact="true"] .scene-contact button { font-size: 25px; }
+.scene-panel[data-compact="true"] .scene-contact p,
+.scene-panel[data-compact="true"] .scene-contact > a { font-size: 23px; }
