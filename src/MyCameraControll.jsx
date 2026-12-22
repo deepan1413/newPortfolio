@@ -1,65 +1,46 @@
-import { useLayoutEffect, useRef, useState, useMemo } from "react";
-import { useThree, useFrame } from "@react-three/fiber";
-import { useLoader } from "@react-three/fiber";
-import { TextureLoader } from "three";
-
-import {
-  useScroll,
-  Text,
- 
-  Html,
-} from "@react-three/drei";
-
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useThree, useFrame, useLoader } from "@react-three/fiber";
+import { TextureLoader, VideoTexture, ClampToEdgeWrapping } from "three";
+import { useScroll, Text } from "@react-three/drei";
 import gsap from "gsap";
-import * as THREE from "three";
+import ScenePanels from "./components/ScenePanels";
 
-import { Vector3, Euler } from "three";
-export default function MyCameraScroll(props) {
-  const TVScreen = useMemo(() => {
-    const vid = document.createElement("video");
-    vid.src = "./tv.mp4";
-    vid.muted = true;
-    vid.volume = 0;
-    vid.loop = true;
-    vid.playsInline = true;
-    vid.autoplay = true;
-    vid.preload = "auto";
-    vid.play().catch((err) => {
-      console.warn("Autoplay failed:", err);
-    });
-
-    const tex = new THREE.VideoTexture(vid);
-    tex.center.set(0.65, 0.32);
-    tex.rotation = Math.PI / 2;
-    tex.repeat.set(2, 1);
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    return tex;
+export default function MyCameraScroll({ nodes }) {
+  const [TVScreen, setTVScreen] = useState(null);
+  const [stage, setStage] = useState("");
+  const stageRef = useRef("");
+  const marks = useRef({});
+  const lastOffset = useRef(-1);
+  const videoRef = useRef(null);
+  useEffect(() => {
+    const video = document.createElement("video");
+    video.src = "/tv.mp4";
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    const texture = new VideoTexture(video);
+    texture.center.set(0.65, 0.32);
+    texture.rotation = Math.PI / 2;
+    texture.repeat.set(2, 1);
+    texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+    videoRef.current = video;
+    setTVScreen(texture);
+    return () => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      texture.dispose();
+      videoRef.current = null;
+    };
   }, []);
-  const CameraLogger = ({ camera }) => {
-    const prevPos = useRef(new Vector3());
-    const prevRot = useRef(new Euler());
-
-    useFrame(() => {
-      if (
-        !camera.position.equals(prevPos.current) ||
-        !camera.rotation.equals(prevRot.current)
-      ) {
-        console.log("Position:", camera.position);
-        console.log("Rotation:", camera.rotation);
-
-        prevPos.current.copy(camera.position);
-        prevRot.current.copy(camera.rotation);
-      }
-    });
-
-    return null;
-  };
   const walltexture = useLoader(TextureLoader, "/Textures/wall.jpg");
 
-  const [progress, setProgress] = useState(1);
-  const [opacity, setOpacity] = useState(0);
-  const { camera } = useThree();
+  const { camera, size } = useThree();
+  useEffect(() => {
+    camera.fov = size.width <= 1000 ? 100 : 45;
+    camera.updateProjectionMatrix();
+  }, [camera, size.width]);
   const tlRef = useRef();
   const frontDoorRef = useRef();
   const shelfLeftDoorRef = useRef();
@@ -82,16 +63,29 @@ export default function MyCameraScroll(props) {
 
   // start position: [ -23.234795944690745, 3.2570048661493995, 26.918081948657154],
 
-  useFrame((state, delta) => {
-    tlRef.current.seek(scroll.offset * tlRef.current.duration());
-  });
-  useFrame(() => {
-    if (windmillLeaf.current) {
-      windmillLeaf.current.rotation.z -= 0.02;
+  useFrame((_, delta) => {
+    const timeline = tlRef.current;
+    if (!timeline) return;
+    if (Math.abs(lastOffset.current - scroll.offset) > 0.00001) {
+      lastOffset.current = scroll.offset;
+      timeline.progress(scroll.offset);
+      const time = timeline.time();
+      const nextStage = time >= marks.current.contact ? "contact"
+        : time >= marks.current.projects && time < marks.current.projectsEnd ? "projects" : "";
+      if (nextStage !== stageRef.current) {
+        stageRef.current = nextStage;
+        setStage(nextStage);
+      }
+      const video = videoRef.current;
+      const showVideo = time >= marks.current.tvStart && time <= marks.current.tvEnd;
+      if (video && showVideo && video.paused) video.play().catch(() => {});
+      if (video && !showVideo && !video.paused) video.pause();
     }
+    if (windmillLeaf.current) windmillLeaf.current.rotation.z -= delta * 1.2;
   });
 
   useLayoutEffect(() => {
+    const context = gsap.context(() => {
     tlRef.current = gsap.timeline({ paused: true });
     tlRef.current.to(camera.position, {
       duration: 2,
@@ -154,6 +148,7 @@ export default function MyCameraScroll(props) {
       "<"
     );
 
+    marks.current.tvStart = tlRef.current.duration() - 2;
     tlRef.current.to(showTextRef.current.material, {
       duration: 2,
       opacity: 1,
@@ -175,6 +170,7 @@ export default function MyCameraScroll(props) {
       },
       "<"
     );
+    marks.current.tvEnd = tlRef.current.duration();
     tlRef.current.to(
       [collegeTextRef.current.material, diplomaTextRef.current.material],
       { duration: 2, opacity: 1 },
@@ -279,10 +275,12 @@ export default function MyCameraScroll(props) {
       },
       "<"
     );
+    marks.current.projects = tlRef.current.duration();
     tlRef.current.to(projectsTextRef.current.material, {
       duration: 2,
       opacity: 1,
     });
+    marks.current.projectsEnd = tlRef.current.duration() + 1.8;
     tlRef.current.to(camera.position, {
       duration: 2,
       x: -3.6,
@@ -331,19 +329,22 @@ export default function MyCameraScroll(props) {
       },
       "<"
     );
+    marks.current.contact = tlRef.current.duration();
     tlRef.current.to(messageTextRef.current.material, {
       duration: 2,
       opacity: 1,
     });
+    });
+    lastOffset.current = -1;
+    return () => { context.revert(); tlRef.current = null; };
   }, [camera]);
 
-  useThree(({ gl }) => {
-    gl.setAnimationLoop(() => {
-      if (tlRef.current) {
-        tlRef.current.progress(scroll.offset);
-      }
-    });
-  });
+  const jumpTo = (target) => {
+    const timeline = tlRef.current;
+    if (!timeline) return;
+    const offset = Math.min(1, (marks.current[target] + 1) / timeline.duration());
+    scroll.el.scrollTop = offset * (scroll.el.scrollHeight - scroll.el.clientHeight);
+  };
 
   return (
     <>
@@ -352,22 +353,22 @@ export default function MyCameraScroll(props) {
         position={[-3.051, 1.155, -0.123]}
         scale={[2.27, 2.27, 3.446]}
       >
-        <mesh geometry={props.nodes.frontDoor.geometry}>
+        <mesh geometry={nodes.frontDoor.geometry}>
           <meshStandardMaterial color="#2a9f7c" />
         </mesh>
       </group>
       <mesh
         ref={windmillLeaf}
-        geometry={props.nodes.windmillLeaf.geometry}
-        material={props.nodes.windmillLeaf.material}
+        geometry={nodes.windmillLeaf.geometry}
+        material={nodes.windmillLeaf.material}
         position={[-5.451, 11.01, -19.27]}
       >
         <meshStandardMaterial color="#8b3e2f" metalness={0.2} roughness={0.9} />
       </mesh>
       <mesh
         ref={shelfLeftDoorRef}
-        geometry={props.nodes.shelfDoorLeft.geometry}
-        material={props.nodes.shelfDoorLeft.material}
+        geometry={nodes.shelfDoorLeft.geometry}
+        material={nodes.shelfDoorLeft.material}
         position={[-3.148, 4.112, -6.612]}
         rotation={[Math.PI, -3.1, Math.PI]}
       >
@@ -375,44 +376,35 @@ export default function MyCameraScroll(props) {
       </mesh>
       <mesh
         ref={shelfRigtDoorRef}
-        geometry={props.nodes.shelfDoorRight.geometry}
-        material={props.nodes.shelfDoorRight.material}
+        geometry={nodes.shelfDoorRight.geometry}
+        material={nodes.shelfDoorRight.material}
         position={[-2.393, 4.103, -6.612]}
         rotation={[-Math.PI, 3.1, -Math.PI]}
       >
         <meshPhysicalMaterial map={walltexture} />
       </mesh>
       <mesh
-        geometry={props.nodes.TVScreen.geometry}
-        material={props.nodes.TVScreen.material}
+        geometry={nodes.TVScreen.geometry}
+        material={nodes.TVScreen.material}
         position={[-0.392, 0.75, -2.192]}
         rotation={[0, 0.002, -Math.PI / 2]}
         scale={0.534}
       >
         <meshPhysicalMaterial map={TVScreen} />
       </mesh>
-      <group>
-        <mesh
-          geometry={props.nodes.PhotoFrameScene2.geometry}
-          material={props.nodes.PhotoFrameScene2.material}
-          position={[-1.458, 3.923, -4.482]}
-          rotation={[1.598, 0, -3.129]}
-          scale={[0.446, 0.091, 0.309]}
-          //project
-        >
-          <Html position={[1, 0.1, 0]} transform occlude distanceFactor={1.5}>
-            <div
-              style={{ color: "white", background: "black", padding: "4px" }}
-            >
-              projects
-            </div>
-          </Html>
-        </mesh>
-      </group>
+      <mesh
+        geometry={nodes.PhotoFrameScene2.geometry}
+        material={nodes.PhotoFrameScene2.material}
+        position={[-1.458, 3.923, -4.482]}
+        rotation={[1.598, 0, -3.129]}
+        scale={[0.446, 0.091, 0.309]}
+        onClick={() => jumpTo("projects")}
+      />
+      <ScenePanels stage={stage} jumpTo={jumpTo} />
       <mesh
         ref={bedroomDoorRef}
-        geometry={props.nodes.bedroomDoor.geometry}
-        material={props.nodes.bedroomDoor.material}
+        geometry={nodes.bedroomDoor.geometry}
+        material={nodes.bedroomDoor.material}
         position={[-2.835, 3.598, -4.444]}
         rotation={[Math.PI / 2, 0, 0]}
       >
@@ -423,7 +415,7 @@ export default function MyCameraScroll(props) {
         position={[-17.969403340083357, 3, 21.293568958663037]}
         //l-r  , t-down , f-b
         ref={welcomeTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.2}
         rotation={[0, -7, 0]}
         textAlign="center"
@@ -438,13 +430,13 @@ export default function MyCameraScroll(props) {
         position={[-2.3, 4.6, -1]}
         //l-r  , t-down , f-b
         ref={messageTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.08}
         rotation={[0, 3, 0]}
         textAlign="center"
         anchorX="center"
         anchorY="middle"
-        color="#2d1d04"
+        color="#fff6de"
         material-opacity={0}
       >
         {"Send message"}
@@ -453,7 +445,7 @@ export default function MyCameraScroll(props) {
         position={[-1.358, 4.25, -4.582]}
         //l-r  , t-down , f-b
         ref={projectsTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.08}
         rotation={[0, 3, 0]}
         textAlign="center"
@@ -462,15 +454,14 @@ export default function MyCameraScroll(props) {
         color="#2d1d04"
         material-opacity={0}
       >
-        {"this are my projects"}
+        {"These are my projects"}
       </Text>
-      <CameraLogger camera={camera} />
       <Text
         // -23.234795944690745, 3.2570048661493995, 26.918081948657154
         position={[-9.969403340083357, 2.2, 10.293568958663037]}
         //l-r  , t-down , f-b
         ref={introTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.3}
         rotation={[0, -7, 0]}
         textAlign="center"
@@ -486,7 +477,7 @@ export default function MyCameraScroll(props) {
         position={[-1.2454121182227138, 1.3, -2.1]}
         //l-r  , t-down , f-b
         ref={showTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.2}
         rotation={[0, 30, 0]}
         textAlign="center"
@@ -502,7 +493,7 @@ export default function MyCameraScroll(props) {
         position={[-3.5, 1.806, -4.1]}
         //l-r  , t-down , f-b
         ref={collegeTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.1}
         rotation={[0, 0, 0]}
         textAlign="center"
@@ -518,7 +509,7 @@ export default function MyCameraScroll(props) {
         position={[-2.3, 1.806, -4.1]}
         //l-r  , t-down , f-b
         ref={diplomaTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.1}
         rotation={[0, 0, 0]}
         textAlign="center"
@@ -534,7 +525,7 @@ export default function MyCameraScroll(props) {
         position={[-3, 5.12, -6.9]}
         //l-r  , t-down , f-b
         ref={languagesTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.05}
         rotation={[0, 0, 0]}
         textAlign="center"
@@ -550,7 +541,7 @@ export default function MyCameraScroll(props) {
         position={[-2.32, 4.2, -6.4]}
         //l-r  , t-down , f-b
         ref={rightskillTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.05}
         rotation={[0, 11.55, 0]}
         textAlign="right"
@@ -567,7 +558,7 @@ export default function MyCameraScroll(props) {
         position={[-3.23, 4.2, -6.5]}
         //l-r  , t-down , f-b
         ref={leftskillTextRef}
-        font="./fonts/Bangers.ttf"
+        font="/fonts/Bangers.ttf"
         fontSize={0.05}
         rotation={[0, -11.55, 0]}
         textAlign="left"
@@ -576,7 +567,7 @@ export default function MyCameraScroll(props) {
         color="#2d1d04"
         material-opacity={0}
       >
-        {"\nnode.js\nsql\nblender\nadobe ae,pr\nfigma\nIOT\nnetworking(CCNA)"}
+        {"also\nnode.js\nsql\nblender\nadobe ae,pr\nfigma\nIOT\nnetworking(CCNA)"}
       </Text>
     </>
   );
