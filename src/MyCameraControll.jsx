@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useThree, useFrame, useLoader } from "@react-three/fiber";
-import { TextureLoader, VideoTexture, ClampToEdgeWrapping, Vector3, MathUtils } from "three";
+import { TextureLoader, VideoTexture, ClampToEdgeWrapping, Vector3, MathUtils, SRGBColorSpace } from "three";
 import { useScroll, Text } from "@react-three/drei";
 import gsap from "gsap";
 import ScenePanels from "./components/ScenePanels";
@@ -20,6 +20,7 @@ export default function MyCameraScroll({ nodes }) {
     video.playsInline = true;
     video.preload = "metadata";
     const texture = new VideoTexture(video);
+    texture.colorSpace = SRGBColorSpace;
     texture.center.set(0.65, 0.32);
     texture.rotation = Math.PI / 2;
     texture.repeat.set(2, 1);
@@ -409,7 +410,13 @@ export default function MyCameraScroll({ nodes }) {
         rotation={[0, 0.002, -Math.PI / 2]}
         scale={0.534}
       >
-        <meshPhysicalMaterial map={TVScreen} />
+        {/* Changing a material from no texture to a video texture requires a
+            fresh shader. The screen is emissive, so use an unlit material. */}
+        {TVScreen ? (
+          <meshBasicMaterial key="tv-playing" map={TVScreen} toneMapped={false} />
+        ) : (
+          <meshBasicMaterial key="tv-standby" color="#211b18" toneMapped={false} />
+        )}
       </mesh>
       <ScenePanels stage={stage} nodes={nodes} walltexture={walltexture} />
       <mesh
