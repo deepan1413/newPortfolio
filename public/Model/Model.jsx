@@ -818,15 +818,6 @@ export default function Model(props) {
         <meshBasicMaterial map={walltexture} />
       </mesh>
       <mesh
-        geometry={nodes.PhotoFrameScene3.geometry}
-        material={nodes.PhotoFrameScene3.material}
-        position={[-2.22, 4.522, -0.072]}
-        rotation={[1.598, 0, -3.129]}
-        scale={[0.446, 0.091, 0.309]}
-      >
-        <meshBasicMaterial map={walltexture} />
-      </mesh>
-      <mesh
         geometry={nodes.PC.geometry}
         material={nodes.PC.material}
         position={[-3.816, 3.744, -1.174]}
