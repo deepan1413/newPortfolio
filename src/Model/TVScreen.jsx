@@ -6,7 +6,7 @@ Command: npx gltfjsx@6.5.3 TV3.glb
 import React from "react";
 import * as THREE from "three";
 import { useLoader } from "@react-three/fiber";
-import { useGLTF, useTexture, Html, Grid } from "@react-three/drei";
+import { useGLTF, Html, Grid } from "@react-three/drei";
 import { TextureLoader, RepeatWrapping } from "three";
 
 export default function TVScreen(props) {
@@ -27,7 +27,7 @@ export default function TVScreen(props) {
     TextureLoader,
     "https://img.icons8.com/bubbles/200/resume.png"
   );
-  const { nodes, materials } = useGLTF("./Model/TV3.glb");
+  const { nodes } = useGLTF("./Model/TV3.glb");
 
   const tvBackPanel = useLoader(TextureLoader,"./Textures/gpt1.jpg");
   const tvScreen = useLoader(TextureLoader, "./Textures/10.jpg");
