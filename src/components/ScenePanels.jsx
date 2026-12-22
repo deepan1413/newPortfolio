@@ -5,6 +5,46 @@ import projectData from "../projects.json";
 
 const projects = [...new Map(projectData.map(project => [project.url, project])).values()];
 const recipient = "deepan14132002@gmail.com";
+const web3formsKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
+const messageSource = "This message came from the Three.js portfolio.";
+
+async function sendContact(data) {
+  const signal = AbortSignal.timeout(15000);
+  if (web3formsKey) {
+    // Web3Forms expects browser-side submissions. Its access key is a public
+    // form identifier, not a secret provider API key.
+    const body = new FormData();
+    body.set("access_key", web3formsKey);
+    body.set("name", data.name);
+    body.set("email", data.email);
+    body.set("message", `${data.message}\n\n${messageSource}`);
+    body.set("subject", "New message from Three.js portfolio");
+    body.set("from_name", "Deepan's Three.js Portfolio");
+    const response = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      body,
+      signal,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success !== true) {
+      throw new Error("Email service could not accept your message. Please try again or email me directly.");
+    }
+    return;
+  }
+
+  // Keep the previous server-only Resend integration as an optional fallback
+  // for deployments that do not configure Web3Forms.
+  const response = await fetch("/api/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    signal,
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.sent !== true) {
+    throw new Error(result.error || "Message could not be sent. Please try again or email me directly.");
+  }
+}
 
 function ContactForm() {
   const [status, setStatus] = useState({ kind: "", text: "" });
@@ -15,25 +55,19 @@ function ContactForm() {
     const form = event.currentTarget;
     const fields = Object.fromEntries(new FormData(form));
     const data = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value.trim()]));
-    if (!data.name || !data.email || !data.message) {
+    if (data.website || !data.name || !data.email || !data.message) {
       setStatus({ kind: "error", text: "Please fill in all fields." });
       return;
     }
     pending.current = true;
     setStatus({ kind: "loading", text: "Sending your message…" });
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-        signal: AbortSignal.timeout(15000),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || result.sent !== true) throw new Error(result.error || "Message could not be sent. Please try again or email me directly.");
+      await sendContact(data);
       form.reset();
       setStatus({ kind: "success", text: "Your message was accepted for delivery. Thank you!" });
     } catch (error) {
-      setStatus({ kind: "error", text: error.name === "TimeoutError" ? "Sending timed out. Please try again later or email me directly." : error.message });
+      setStatus({ kind: "error", text: error.name === "TimeoutError" ? "Sending timed out. Please try again later or email me directly."
+        : error instanceof TypeError ? "Network error. Please try again or email me directly." : error.message });
     } finally {
       pending.current = false;
     }
