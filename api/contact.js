@@ -23,8 +23,8 @@ export default async function handler(req, res) {
         from: CONTACT_FROM_EMAIL,
         to: [CONTACT_TO_EMAIL],
         reply_to: email,
-        subject: "New portfolio message",
-        text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+        subject: "New message from Three.js portfolio",
+        text: `Name: ${name}\nEmail: ${email}\n\n${message}\n\nThis message came from the Three.js portfolio.`,
       }),
       signal: AbortSignal.timeout(10000),
     });
